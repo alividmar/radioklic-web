@@ -209,6 +209,14 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
 .srrow select,.srrow input{flex:1;padding:6px 8px;
   border:1px solid var(--border);border-radius:6px;
   background:var(--card2);color:var(--text);outline:none;font-size:.82rem;}
+@media(min-width:900px){
+  .app{max-width:820px;}
+  .active-ico{width:210px;height:210px;}
+}
+@media(min-width:1400px){
+  .app{max-width:980px;}
+  .active-ico{width:250px;height:250px;}
+}
 @media(max-width:480px){
   .active-ico{width:104px;height:104px;}
   .ssel{flex-wrap:wrap;}
@@ -712,6 +720,16 @@ function onBoostVal(v){
   document.getElementById('bval').textContent='+'+v+'%';
   saveSetts();
 }
+// Kolešček miške na drsnikih
+[['vsl',onVol,2],['bsl',onBoostVal,2]].forEach(([id,fn,step])=>{
+  const el=document.getElementById(id); if(!el) return;
+  el.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const dir=e.deltaY<0?1:-1;
+    const v=Math.max(+el.min,Math.min(+el.max,(+el.value)+dir*step));
+    el.value=v; fn(v);
+  },{passive:false});
+});
 function toggleBoost(){
   sett.boostOn=!sett.boostOn;
   updateBoostUI(); saveSetts();
