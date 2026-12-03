@@ -624,6 +624,7 @@ function escH(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').re
 // ─── Station selection ────────────────────────────────
 function selStation(idx,play=false){
   testUrl='';
+  setTimeout(updTitle,0);
   curIdx=idx;
   document.getElementById('stsel').value=idx;
   sett.lastSt=(stations[idx]||{}).name||'';
@@ -662,10 +663,14 @@ function setPlayBtn(on){
   b.textContent=on?'■ Ustavi':'▶ Predvajaj'; b.classList.toggle('stop',!!on);
 }
 function togglePlay(){ if(wantPlay) document.getElementById('bstop').click(); else onPlay(); }
+function updTitle(){
+  const st=stations[curIdx];
+  document.title = st ? ((wantPlay?'▶ ':'')+st.name+' · RadioKlic') : 'RadioKlic Web';
+}
 let testUrl='';
 function doPlay(){
   if(curIdx<0||!stations[curIdx]) return;
-  wantPlay=true; setPlayBtn(true);
+  wantPlay=true; setPlayBtn(true); updTitle();
   document.getElementById('warn').style.display='none';
   const s=stations[curIdx];
   // Nastavi src in zaženi
@@ -687,7 +692,7 @@ function doPlay(){
 }
 
 function onStop(){
-  wantPlay=false; setPlayBtn(false); rcTries=0; if(rcTimer){clearTimeout(rcTimer);rcTimer=null;}
+  wantPlay=false; setPlayBtn(false); updTitle(); rcTries=0; if(rcTimer){clearTimeout(rcTimer);rcTimer=null;}
   aud.pause();
   aud.removeAttribute('src');
   aud.load();
