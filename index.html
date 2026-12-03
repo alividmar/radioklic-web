@@ -347,6 +347,7 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
   <input id="set_radurl" style="width:100%;margin:4px 0 6px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px">
   <div style="display:flex;gap:8px;margin-bottom:10px">
     <label style="font-size:.8rem;flex:1">Osveži radar (min)<br><input id="set_radmin" type="number" min="1" max="120" style="width:100%;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px"></label>
+    <label style="font-size:.8rem;flex:1">Dvig preklic, če se naslov ne spremeni (min, 0 = izklop)<br><input id="set_stale" type="number" min="0" max="1440" style="width:100%;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px"></label>
     <label style="font-size:.8rem;flex:1">Velikost<br><select id="set_scale" style="width:100%;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px">
       <option value="0.8">80 %</option><option value="0.9">90 %</option><option value="1">100 %</option><option value="1.1">110 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option></select></label>
   </div>
@@ -491,7 +492,7 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
 <script>
 // ─── State ───────────────────────────────────────────
 const SK='rk_stations', SK2='rk_settings';
-let stations=[], sett={vol:.6,boost:.3,boostOn:false,lastSt:'',showWx:true,showRad:true,scale:1,wxCity:{name:'Ljubljana',lat:46.0511,lon:14.5051},radUrl:'https://meteo.arso.gov.si/uploads/probase/www/observ/radar/si0-rm-anim.gif',radMin:10};
+let stations=[], sett={vol:.6,boost:.3,boostOn:false,lastSt:'',showWx:true,showRad:true,scale:1,wxCity:{name:'Ljubljana',lat:46.0511,lon:14.5051},radUrl:'https://meteo.arso.gov.si/uploads/probase/www/observ/radar/si0-rm-anim.gif',radMin:10,staleMin:90};
 let curIdx=-1, playing=false, timerIv=null, timerSec=0;
 let edIdx=-1, selEdIdx=-1, rbSel=new Set(), rbRes=[];
 let gainCtx=null, gainNode=null, srcConnected=false;
@@ -663,14 +664,32 @@ function setPlayBtn(on){
   b.textContent=on?'■ Ustavi':'▶ Predvajaj'; b.classList.toggle('stop',!!on);
 }
 function togglePlay(){ if(wantPlay) document.getElementById('bstop').click(); else onPlay(); }
+function updMedia(title){
+  if(!('mediaSession' in navigator)) return;
+  const st=stations[curIdx]; if(!st) return;
+  try{
+    const art=(st.icon&&/^(https?:|data:)/.test(st.icon))?[{src:st.icon}]:[];
+    navigator.mediaSession.metadata=new MediaMetadata({title:title||st.name,artist:title?st.name:'RadioKlic',album:'RadioKlic',artwork:art});
+    navigator.mediaSession.playbackState=wantPlay?'playing':'paused';
+  }catch(e){}
+}
+if('mediaSession' in navigator){
+  const ms=navigator.mediaSession, set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
+  set('play',()=>{ if(!wantPlay) onPlay(); });
+  set('pause',()=>{ if(wantPlay) document.getElementById('bstop').click(); });
+  set('stop',()=>{ if(wantPlay) document.getElementById('bstop').click(); });
+  set('previoustrack',()=>prevSt());
+  set('nexttrack',()=>nextSt());
+}
 function updTitle(){
   const st=stations[curIdx];
   document.title = st ? ((wantPlay?'▶ ':'')+st.name+' · RadioKlic') : 'RadioKlic Web';
+  updMedia();
 }
 let testUrl='';
 function doPlay(){
   if(curIdx<0||!stations[curIdx]) return;
-  wantPlay=true; setPlayBtn(true); updTitle();
+  wantPlay=true; setPlayBtn(true); updTitle(); stTitle=''; stSince=Date.now();
   document.getElementById('warn').style.display='none';
   const s=stations[curIdx];
   // Nastavi src in zaženi
@@ -1105,6 +1124,7 @@ function stopICY() {
   }
 }
 
+let stTitle='', stSince=Date.now();
 async function fetchAndUpdate(url, kw) {
   const title = await readICYMeta(url);
   // če tok ne igra (ustavljen / napaka), naslova in dviga ne obdelujemo
@@ -1117,6 +1137,16 @@ async function fetchAndUpdate(url, kw) {
   }
 
   updateNowPlaying(title);
+
+  // Zaščita: naslov se predolgo ne spremeni (zataknjen ICY) → dviga ne uporabimo
+  if (title !== stTitle) { stTitle = title; stSince = Date.now(); }
+  const staleMs = (sett.staleMin ?? 90) * 60000;
+  const stale = staleMs > 0 && (Date.now() - stSince) > staleMs;
+  if (stale) {
+    document.getElementById('nowp').textContent = title + '  (naslov se ne spreminja)';
+    if (boostActive) applyVoiceBoost(false, title);
+    return;
+  }
 
   // Zaznaj govorno vsebino po ključnih besedah
   if (sett.boostOn && kw) {
@@ -1137,6 +1167,7 @@ function updateNowPlaying(title) {
   el.textContent = title;
   el.className = 'nowplay' + (title ? ' live-txt' : '');
   lastTitle = title;
+  updMedia(title);
 }
 
 function applyVoiceBoost(isVoice, title) {
@@ -1271,6 +1302,19 @@ function widgetsInit(){
   layoutFit();
 }
 window.addEventListener('resize',layoutFit);
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.altKey||e.metaKey) return;
+  const t=e.target, tag=(t&&t.tagName)||'';
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(tag)||(t&&t.isContentEditable)) return;
+  if(document.querySelector('.overlay.open')||document.querySelector('dialog[open]')) return;
+  if(e.key===' '&&tag==='BUTTON') return;
+  const vs=document.getElementById('vsl');
+  if(e.key===' '){ e.preventDefault(); togglePlay(); }
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+    e.preventDefault(); const v=Math.max(+vs.min,Math.min(+vs.max,(+vs.value)+(e.key==='ArrowUp'?2:-2))); vs.value=v; onVol(v); }
+  else if(e.key==='ArrowLeft'){ e.preventDefault(); prevSt(); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); nextSt(); }
+});
 let _pendCity=null;
 async function cityFind(){
   const q=document.getElementById('set_city').value.trim(); if(!q) return;
@@ -1298,6 +1342,7 @@ function openSett(){
   document.getElementById('set_radurl').value=sett.radUrl||'';
   document.getElementById('set_radmin').value=sett.radMin||10;
   document.getElementById('set_scale').value=String(sett.scale||1);
+  document.getElementById('set_stale').value=sett.staleMin??90;
   document.getElementById('set_city').value='';
   document.getElementById('set_cityres').style.display='none'; _pendCity=null;
   document.getElementById('set_citycur').textContent='Kraj: '+((sett.wxCity||{}).name||'Ljubljana');
@@ -1311,6 +1356,7 @@ function saveSett(){
   sett.radUrl=document.getElementById('set_radurl').value.trim();
   sett.radMin=Math.max(1,Math.min(120,parseInt(document.getElementById('set_radmin').value)||10));
   sett.scale=parseFloat(document.getElementById('set_scale').value)||1;
+  { const v=parseInt(document.getElementById('set_stale').value); sett.staleMin=isNaN(v)?90:Math.max(0,v); }
   if(_pendCity) sett.wxCity={name:_pendCity.name,lat:_pendCity.latitude,lon:_pendCity.longitude};
   saveSetts(); widgetsInit();
   try{const t=document.getElementById('set_theme').value;
