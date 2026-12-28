@@ -228,11 +228,26 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
 .layout.wide{flex-direction:row;align-items:flex-start;justify-content:center;gap:12px;padding:0 12px;}
 .layout.wide>.app{width:auto;flex:0 1 auto;margin:0;}
 .lcol{order:2;width:100%;max-width:660px;display:flex;flex-direction:column;align-items:stretch;}
-.layout.wide>.lcol{order:0;width:340px;max-width:340px;margin-top:12px;}
+.layout.wide>.lcol{order:0;width:var(--colw,340px);max-width:var(--colw,340px);flex-shrink:0;margin-top:12px;}
 .layout.wide .lcol .side{max-width:none;padding:0;margin-bottom:12px;}
 .layout.wide>.app{order:1;}
-#wx .wcard{cursor:pointer;}
-#wx .wcard:hover{border-color:var(--muted);}
+.wcard.wx{cursor:pointer;}
+.wcard.wx:hover{border-color:var(--muted);}
+.wcard h4 .wt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.wcard h4 .wa{display:flex;gap:10px;flex-shrink:0;text-transform:none;font-weight:400;letter-spacing:0;}
+.wcard h4 a,.wcard h4 button{color:inherit;background:none;border:0;font:inherit;cursor:pointer;text-decoration:none;}
+.wframe{width:100%;border:0;display:block;border-radius:6px;background:#fff;}
+.wset{border:1px solid #444;border-radius:10px;padding:8px 10px;margin:0 0 10px;min-width:0;}
+.wset legend{font-size:.8rem;font-weight:700;padding:0 5px;}
+.wset label{display:block;font-size:.75rem;margin-top:6px;}
+.wset input,.wset select{width:100%;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px;margin-top:3px;}
+.wrow{display:flex;gap:8px;}.wrow>div{flex:1;min-width:0;}
+.whint{font-size:.72rem;color:#aaa;margin-top:6px;}
+.warn button,.warn a{display:inline-block;margin:6px 8px 0 0;padding:5px 10px;border-radius:6px;border:1px solid currentColor;
+  background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;}
+.dlg{margin:auto;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);padding:16px;max-width:420px;width:92%;}
+.dlg h3{margin-bottom:6px;}.dlg p{font-size:.88rem;margin-bottom:12px;}
+.dbtn{display:flex;gap:6px;flex-wrap:wrap;}
 @media(min-width:900px){
   .app{max-width:820px;}
   .active-ico{width:210px;height:210px;}
@@ -256,20 +271,18 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
 <div class="header">
   <div class="hdot" id="dot"></div>
   <div class="logo">◉ RadioKlic</div>
-  <div class="hinfo" id="hinfo">Web · v1.0</div>
+  <div class="hinfo" id="hinfo">Web · v1.1</div>
 </div>
 
 <div class="layout" id="layout">
 <div class="lcol" id="lcol">
-<aside class="side" id="wx"></aside>
-<aside class="side" id="rad"></aside>
+<aside class="side" id="win0"></aside>
+<aside class="side" id="win1"></aside>
 </div>
 <div class="app">
 
   <div class="warn" id="warn">
-    ⚠️ Zvok ni mogoč — stream je morda blokiran (HTTP/CORS).
-    Poskusi v Firefoxu ali preveri URL.
-  </div>
+</div>
 
   <!-- Postaja + aktivna ikona -->
   <div class="srow">
@@ -340,23 +353,47 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
   <textarea id="set_kw" rows="3" style="width:100%;margin:4px 0 10px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:6px"></textarea>
   <label style="font-size:.8rem">Proxy za naslove skladb (neobvezno, naslov Cloudflare Workerja)</label>
   <input id="set_proxy" placeholder="https://moj-radio.xxx.workers.dev" style="width:100%;margin:4px 0 10px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:8px">
-  <div style="font-size:.8rem;font-weight:700;margin:4px 0">Vreme in radar</div>
-  <label style="font-size:.8rem"><input type="checkbox" id="set_showwx"> Prikaži vreme</label>
-  <label style="font-size:.8rem;margin-left:12px"><input type="checkbox" id="set_showrad"> Prikaži radar</label>
-  <div style="display:flex;gap:6px;margin:6px 0 4px">
+  <fieldset class="wset">
+    <legend>Okno 1</legend>
+    <select id="w0_type" onchange="winForm(0)" aria-label="Vsebina okna 1">
+      <option value="weather">Vreme</option><option value="image">Radar ali druga slika</option>
+      <option value="web">Spletna stran</option><option value="off">Skrito</option></select>
+    <div id="w0_urlbox"><label for="w0_url" id="w0_urll">Naslov</label>
+      <input id="w0_url" placeholder="https://..."></div>
+    <div class="wrow">
+      <div id="w0_minbox"><label for="w0_min">Osveži na (min, 0 = nikoli)</label><input id="w0_min" type="number" min="0" max="720"></div>
+      <div id="w0_hbox"><label for="w0_h">Višina (px)</label><input id="w0_h" type="number" min="120" max="1600" step="20"></div>
+    </div>
+    <div class="whint" id="w0_hint">Nekatere strani (npr. Google, Facebook) prikaza v oknu ne dovolijo. Če okno ostane prazno, uporabi povezavo ↗ v glavi okna.</div>
+  </fieldset>
+  <fieldset class="wset">
+    <legend>Okno 2</legend>
+    <select id="w1_type" onchange="winForm(1)" aria-label="Vsebina okna 2">
+      <option value="weather">Vreme</option><option value="image">Radar ali druga slika</option>
+      <option value="web">Spletna stran</option><option value="off">Skrito</option></select>
+    <div id="w1_urlbox"><label for="w1_url" id="w1_urll">Naslov</label>
+      <input id="w1_url" placeholder="https://..."></div>
+    <div class="wrow">
+      <div id="w1_minbox"><label for="w1_min">Osveži na (min, 0 = nikoli)</label><input id="w1_min" type="number" min="0" max="720"></div>
+      <div id="w1_hbox"><label for="w1_h">Višina (px)</label><input id="w1_h" type="number" min="120" max="1600" step="20"></div>
+    </div>
+    <div class="whint" id="w1_hint">Nekatere strani (npr. Google, Facebook) prikaza v oknu ne dovolijo. Če okno ostane prazno, uporabi povezavo ↗ v glavi okna.</div>
+  </fieldset>
+  <label style="font-size:.8rem">Kraj za vreme</label>
+  <div style="display:flex;gap:6px;margin:4px 0">
     <input id="set_city" placeholder="Kraj, npr. Koper" style="flex:1;min-width:0;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px">
     <button class="bsm" onclick="cityFind()">Najdi</button>
   </div>
   <select id="set_cityres" style="display:none;width:100%;margin-bottom:6px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px" onchange="cityPick()"></select>
   <div id="set_citycur" style="font-size:.75rem;color:#999;margin-bottom:6px"></div>
-  <label style="font-size:.8rem">Naslov radarske slike</label>
-  <input id="set_radurl" style="width:100%;margin:4px 0 6px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px">
-  <div style="display:flex;gap:8px;margin-bottom:10px">
-    <label style="font-size:.8rem;flex:1">Osveži radar (min)<br><input id="set_radmin" type="number" min="1" max="120" style="width:100%;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px"></label>
-    <label style="font-size:.8rem;flex:1">Dvig preklic, če se naslov ne spremeni (min, 0 = izklop)<br><input id="set_stale" type="number" min="0" max="1440" style="width:100%;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px"></label>
+  <div style="display:flex;gap:8px;margin-bottom:10px;align-items:flex-end">
+    <label style="font-size:.8rem;flex:1">Širina oken<br><select id="set_colw" style="width:100%;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px">
+      <option value="340">Ozko</option><option value="440">Srednje</option><option value="560">Široko</option></select></label>
     <label style="font-size:.8rem;flex:1">Velikost<br><select id="set_scale" style="width:100%;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px">
       <option value="0.8">80 %</option><option value="0.9">90 %</option><option value="1">100 %</option><option value="1.1">110 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option></select></label>
   </div>
+  <label style="font-size:.8rem">Prekliči dvig, če se naslov skladbe ne spremeni (min, 0 = izklop)</label>
+  <input id="set_stale" type="number" min="0" max="1440" style="width:100%;margin:4px 0 10px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px">
   <label style="font-size:.8rem">Tema</label>
   <select id="set_theme" style="width:100%;margin:4px 0 10px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:8px">
     <option value="auto">Sledi sistemu</option><option value="light">Svetla</option><option value="dark">Temna</option>
@@ -366,6 +403,13 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
     <span><button class="bsm" onclick="exportSt()">Izvozi postaje</button> <button class="bsm" onclick="document.getElementById('impf').click()">Uvozi</button><input type="file" id="impf" accept=".json,.txt,text/plain" style="display:none" onchange="importSt(this)"></span>
     <button class="bsm bts" onclick="saveSett()">Shrani</button>
   </div>
+</dialog>
+
+<dialog id="impd" class="dlg">
+  <h3>Uvoz postaj</h3><p id="impt"></p>
+  <div class="dbtn"><button class="bsm bts" onclick="impDo('add')">Dodaj k obstoječim</button>
+  <button class="bsm btx" onclick="impDo('replace')">Zamenjaj vse</button>
+  <button class="bsm btx" onclick="impDo('')">Prekliči</button></div>
 </dialog>
 
 <div class="statbar" id="statbar">Ustavljeno</div>
@@ -387,9 +431,7 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
         <button class="btool" onclick="mvUp()">▲</button>
         <button class="btool" onclick="mvDn()">▼</button>
         <button class="btool" onclick="exportSt()">💾 Izvozi</button>
-        <button class="btool" onclick="importSt()">📂 Uvozi</button>
-        <input type="file" id="ifile" accept=".json,.txt"
-               style="display:none" onchange="onImport(event)">
+        <button class="btool" onclick="document.getElementById('impf').click()">📂 Uvozi</button>
       </div>
         <div class="fg" id="mvbox" style="display:none;margin:8px 0;padding:8px;border:1px solid var(--border);border-radius:8px"><label>Izbrana postaja → mesto v spominu</label>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -439,7 +481,7 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
       <div class="srrow">
         <select id="rbc">
           <option value="">Vse države</option>
-          <option value="SI">🇸🇮 Slovenija</option>
+          <option value="SI" selected>🇸🇮 Slovenija</option>
           <option value="HR">🇭🇷 Hrvaška</option>
           <option value="RS">🇷🇸 Srbija</option>
           <option value="AT">🇦🇹 Avstrija</option>
@@ -479,6 +521,7 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
           <option value="end">Na konec</option>
           <option value="insert">Vrini na mesto</option>
           <option value="replace">Zamenjaj mesto</option>
+          <option value="fixurl">Popravi naslov (ohrani ime in ikono)</option>
         </select>
         <select id="rbslot" style="flex:1"></select>
       </div>
@@ -494,16 +537,23 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
 
 <!-- AUDIO — enostavno, brez Web Audio API -->
 <audio id="aud" preload="none" crossorigin="anonymous"></audio>
+<!-- za postaje brez dovoljenja CORS: igra brez dviga nad 100 % -->
+<audio id="aud2" preload="none"></audio>
 
 <script>
 // ─── State ───────────────────────────────────────────
 const SK='rk_stations', SK2='rk_settings';
-let stations=[], sett={vol:.6,boost:.3,boostOn:false,lastSt:'',showWx:true,showRad:true,scale:1,wxCity:{name:'Ljubljana',lat:46.0511,lon:14.5051},radUrl:'https://meteo.arso.gov.si/uploads/probase/www/observ/radar/si0-rm-anim.gif',radMin:10,staleMin:90};
+let stations=[], sett={vol:.6,boost:.3,boostOn:false,lastSt:'',scale:1,colW:340,wxCity:{name:'Ljubljana',lat:46.0511,lon:14.5051},staleMin:90};
+const RADAR='https://meteo.arso.gov.si/uploads/probase/www/observ/radar/si0-rm-anim.gif';
 let curIdx=-1, playing=false, timerIv=null, timerSec=0;
 let edIdx=-1, selEdIdx=-1, rbSel=new Set(), rbRes=[];
 let gainCtx=null, gainNode=null, srcConnected=false;
 
-const aud=document.getElementById('aud');
+// Dva predvajalnika: audC (z obdelavo zvoka, dvig do 200 %) in audP (navaden, za postaje brez CORS)
+const audC=document.getElementById('aud'), audP=document.getElementById('aud2');
+let aud=audC;
+// Dogodke upoštevamo samo od predvajalnika, ki je trenutno v rabi
+function onAud(ev,fn){ [audC,audP].forEach(a=>a.addEventListener(ev,e=>{ if(a===aud) fn(e); })); }
 
 // ─── Audio init (lazy — po kliku) ────────────────────
 function initAudio(){
@@ -513,7 +563,7 @@ function initAudio(){
     gainNode=gainCtx.createGain();
     gainNode.gain.value=sett.vol;
     // Poveži source → gain → output
-    const src=gainCtx.createMediaElementSource(aud);
+    const src=gainCtx.createMediaElementSource(audC);
     src.connect(gainNode);
     gainNode.connect(gainCtx.destination);
     srcConnected=true;
@@ -533,7 +583,7 @@ function showVolLabel(v){
 function setVol(v){
   showVolLabel(v);
   // Web Audio omogoča tudi dvig nad 100 % (do 200 %); brez njega je max 100 %
-  if(gainNode){ gainNode.gain.value=Math.max(0,Math.min(2,v)); }
+  if(gainNode&&aud===audC){ gainNode.gain.value=Math.max(0,Math.min(2,v)); }
   else        { aud.volume=Math.max(0,Math.min(1,v)); }
 }
 
@@ -542,28 +592,55 @@ function init(){
   // Naloži nastavitve
   try{ const s=JSON.parse(localStorage.getItem(SK2)||'{}');
        sett={...sett,...s}; }catch(e){}
+  // Prenos starih nastavitev (vreme/radar) v dve nastavljivi okni
+  if(!Array.isArray(sett.win)||sett.win.length!==2) sett.win=[
+    {type:sett.showWx===false?'off':'weather',url:'',h:420,min:30},
+    {type:sett.showRad===false?'off':'image',url:sett.radUrl||RADAR,h:420,min:sett.radMin||10}];
   // Naloži postaje
   try{ const s=JSON.parse(localStorage.getItem(SK));
        if(Array.isArray(s)&&s.length) stations=s;
        else loadDefaults(); }
   catch(e){ loadDefaults(); }
+  const nf=fixStations(stations); if(nf) saveStations();
 
   applySettings();
+  if(nf) setStatus('Samodejno popravljeni naslovi postaj: '+nf);
   renderAll();
 }
 
-function loadDefaults(){
-  stations=[
-    {name:'Val 202',url:'https://mp3.rtvslo.si/val202',icon:'',kw:''},
-    {name:'Radio Slovenija 1',url:'https://mp3.rtvslo.si/prvi',icon:'',kw:''},
-    {name:'ARS',url:'https://mp3.rtvslo.si/ars',icon:'',kw:''},
-    {name:'Radio Koper',url:'https://mp3.rtvslo.si/kapo',icon:'',kw:''},
-    {name:'ROCK 1',url:'https://mp3.rtvslo.si/rock',icon:'',kw:''},
-    {name:'Best FM',url:'https://live.radio.si/BestFM',icon:'',kw:''},
-    {name:'Radio Maribor',url:'https://mp3.rtvslo.si/rmb',icon:'',kw:''},
-    {name:'Radio Capodistria',url:'https://mp3.rtvslo.si/capodistria',icon:'',kw:''},
-  ];
+// Slovenske postaje; vsi naslovi so https
+const PRIVZETE=[
+  ['Val 202','https://mp3.rtvslo.si/val202'],['Radio Slovenija 1','https://mp3.rtvslo.si/prvi'],
+  ['ARS','https://mp3.rtvslo.si/ars'],['Radio Koper','https://mp3.rtvslo.si/rakp'],
+  ['Radio Maribor','https://mp3.rtvslo.si/rmb'],['Radio Capodistria','https://mp3.rtvslo.si/capo'],
+  ['Radio Si','https://mp3.rtvslo.si/rsi'],['Radio 1','https://live.radio.si/Radio1'],
+  ['ROCK 1','https://live.radio.si/Radio1Rock'],['Radio Antena','https://live.radio.si/Antena'],
+  ['Best FM','https://live.radio.si/BestFM'],['Radio Capris','https://stream.exit.si/live'],
+  ['Radio Robin','https://live.radio.si/Robin'],['Veseljak Pumpa','https://live.radio.si/VeseljakPumpa'],
+  ['Radio Krka','https://live.radio.si/Krka'],['Radio Ognjišče','https://live.radio.si/ognjisce.mp3']];
+function loadDefaults(){ stations=PRIVZETE.map(([name,url])=>({name,url,icon:'',kw:''})); }
+
+// ─── Znani popravki naslovov ──────────────────────────
+// Naslov spletne strani ali star http naslov → delujoč zvočni tok. Drugih naslovov ne spreminja.
+function fixKnown(u){
+  u=String(u||'').trim(); let m;
+  const cap=p=>'https://stream.exit.si/'+(/^live$/i.test(p)?'live':p.toUpperCase());
+  if(m=u.match(/^https?:\/\/(?:www\.)?radiocapris\.si\/(?:si\/)?onair\/(\w+)\/?$/i)) return cap(m[1]);
+  if(m=u.match(/^http:\/\/stream(?:01|02)?\.exit\.si(?::8000)?\/(\w+)\??$/i)) return cap(m[1]);
+  if(/^https?:\/\/(?:www\.)?robin\.si\/poslusaj-v-zivo\/?$/i.test(u)) return 'https://live.radio.si/Robin';
+  if(/^https?:\/\/(?:www\.)?radio94\.si\/live\/?$/i.test(u)) return 'http://77.38.12.198:8000/radio94';
+  if(/^http:\/\/infonet\.serv\.si\/Radio1Rock$/i.test(u)) return 'https://live.radio.si/Radio1Rock';
+  if(/^http:\/\/live\.radioantena\.si\/Antena$/i.test(u)) return 'https://live.radio.si/Antena';
+  if(/^http:\/\/live\.radio2\.si\/Radio2\b/i.test(u)) return 'https://live.radio.si/Radio2';
+  if(m=u.match(/^http:\/\/live\.radio\.si\/(.+)$/i)) return 'https://live.radio.si/'+m[1];
+  if(m=u.match(/^https?:\/\/mp3\.rtvslo\.si(?::8000)?\/(\w+)$/i)){
+    const p={kapo:'rakp',capodistria:'capo'}[m[1]]||m[1];
+    return p==='rock'?'https://live.radio.si/Radio1Rock':'https://mp3.rtvslo.si/'+p;
+  }
+  return u;
 }
+function fixStations(a){ let n=0; a.forEach(x=>{ const f=fixKnown(x.url); if(f!==x.url){ x.url=f; n++; } if(x.icon&&!icoOk(x.icon)) x.icon=''; }); return n; }
+function icoOk(i){ return /^(https?:\/\/|data:image\/)/i.test(i||''); }
 
 function saveSetts(){ localStorage.setItem(SK2,JSON.stringify(sett)); }
 function saveStations(){ localStorage.setItem(SK,JSON.stringify(stations)); }
@@ -625,8 +702,8 @@ function renderIcon(){
   }else{ el.textContent=ini(s.name); }
 }
 
-function ini(n){ return n.split(/\s+/).map(w=>w[0]||'').join('').slice(0,3).toUpperCase()||'?'; }
-function escH(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function ini(n){ return String(n||'').split(/[^\p{L}\p{N}]+/u).map(w=>w[0]||'').join('').slice(0,3).toUpperCase()||'?'; }
+function escH(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 // ─── Station selection ────────────────────────────────
 function selStation(idx,play=false){
@@ -641,9 +718,11 @@ function selStation(idx,play=false){
   document.getElementById('nowp').className='nowplay';
   if(play) doPlay();
 }
-function onSel(){ selStation(parseInt(document.getElementById('stsel').value)); }
-function prevSt(){ if(!stations.length)return; selStation(((curIdx-1)+stations.length)%stations.length); }
-function nextSt(){ if(!stations.length)return; selStation((curIdx+1)%stations.length); }
+// Če radio že igra, se ob menjavi postaje zamenja tudi zvok
+function swSt(i){ selStation(i); if(wantPlay) onPlay(); }
+function onSel(){ swSt(parseInt(document.getElementById('stsel').value)); }
+function prevSt(){ if(!stations.length)return; swSt(((curIdx-1)+stations.length)%stations.length); }
+function nextSt(){ if(!stations.length)return; swSt((curIdx+1)%stations.length); }
 
 // ─── Playback ─────────────────────────────────────────
 function onPlay(){
@@ -652,24 +731,27 @@ function onPlay(){
   doPlay();
 }
 
-// http:// tokovi se na https strani blokirajo: poskusi https, ali pa pelji prek proxyja (če je nastavljen)
-function httpsUrl(u){
-  return u.replace(/^http:\/\/mp3\.rtvslo\.si:8000\//,'https://mp3.rtvslo.si/').replace(/^http:\/\//,'https://');
+// https stran ne sme predvajati http:// tokov, zato po vrsti poskusimo: https → isti naslov brez CORS → proxy.
+// Kar deluje, si zapomnimo do osvežitve strani.
+const okTry={};
+function candidates(u){
+  u=fixKnown(u);
+  const isHttp=/^http:\/\//i.test(u), blocked=location.protocol==='https:'&&isHttp;
+  const d=blocked?u.replace(/^http:/i,'https:'):u;
+  const c=[{u:d,cors:true},{u:d,cors:false}];
+  if(blocked&&sett.proxy) c.unshift({u:sett.proxy.replace(/\/$/,'')+'/stream?url='+encodeURIComponent(u),cors:true});
+  const k=okTry[u]; if(k) c.sort((a,b)=>(b.u===k.u&&b.cors===k.cors)-(a.u===k.u&&a.cors===k.cors));
+  return c;
 }
-function playUrl(u){
-  if(location.protocol==='https:' && /^http:\/\//i.test(u)){
-    if(sett.proxy) return sett.proxy.replace(/\/$/,'')+'/stream?url='+encodeURIComponent(u);
-    return httpsUrl(u);
-  }
-  return u;
-}
+let cand=[], candI=0, candT=null, everPlayed=false, playTok=0;
+function silence(a){ a.pause(); if(a.getAttribute('src')){ a.removeAttribute('src'); a.load(); } }
 
 let wantPlay=false, rcTimer=null, rcTries=0;
 function setPlayBtn(on){
   const b=document.getElementById('bplay'); if(!b) return;
   b.textContent=on?'■ Ustavi':'▶ Predvajaj'; b.classList.toggle('stop',!!on);
 }
-function togglePlay(){ if(wantPlay) document.getElementById('bstop').click(); else onPlay(); }
+function togglePlay(){ if(wantPlay) onStop(); else onPlay(); }
 function updMedia(title){
   if(!('mediaSession' in navigator)) return;
   const st=stations[curIdx]; if(!st) return;
@@ -682,8 +764,8 @@ function updMedia(title){
 if('mediaSession' in navigator){
   const ms=navigator.mediaSession, set=(a,f)=>{try{ms.setActionHandler(a,f);}catch(e){}};
   set('play',()=>{ if(!wantPlay) onPlay(); });
-  set('pause',()=>{ if(wantPlay) document.getElementById('bstop').click(); });
-  set('stop',()=>{ if(wantPlay) document.getElementById('bstop').click(); });
+  set('pause',()=>{ if(wantPlay) onStop(); });
+  set('stop',()=>{ if(wantPlay) onStop(); });
   set('previoustrack',()=>prevSt());
   set('nexttrack',()=>nextSt());
 }
@@ -693,69 +775,86 @@ function updTitle(){
   updMedia();
 }
 let testUrl='';
-function doPlay(){
-  if(curIdx<0||!stations[curIdx]) return;
+function doPlay(re=false){
+  if(!testUrl&&(curIdx<0||!stations[curIdx])) return;
+  if(rcTimer){ clearTimeout(rcTimer); rcTimer=null; }
+  if(!re){ rcTries=0; everPlayed=false; }
   wantPlay=true; setPlayBtn(true); updTitle(); stTitle=''; stSince=Date.now();
-  document.getElementById('warn').style.display='none';
-  const s=stations[curIdx];
-  // Nastavi src in zaženi
-  aud.pause();
-  aud.removeAttribute('src');
-  aud.load();
-  aud.src=playUrl(testUrl||s.url);
-  setVol(sett.vol);
+  hideWarn(); if(typeof stopICY==='function') stopICY();
+  setLive(false);
+  cand=candidates(testUrl||stations[curIdx].url); candI=0; tryCand();
+}
+function tryCand(){
+  const c=cand[candI], tok=++playTok; clearTimeout(candT);
+  silence(audC); silence(audP);
+  aud=c.cors?audC:audP;
+  aud.src=c.u; setVol(sett.vol);
+  setStatus('Polnim… — '+curName());
   const p=aud.play();
-  if(p&&p.catch){
-    p.catch(e=>{
-      setStatus('Napaka: '+e.message);
-      document.getElementById('warn').style.display='block';
-      playing=false;
-    });
-  }
-  playing=true;
-  setStatus('Polnim… — '+s.name);
+  if(p&&p.catch) p.catch(e=>{
+    if(tok!==playTok) return;                       // medtem je izbrana druga postaja
+    if(e.name==='NotAllowedError'){ onStop(); setStatus('Brskalnik je ustavil samodejno predvajanje. Klikni ▶ Predvajaj.'); }
+  });
+  // strežnik, ki se ne oglasi: po 12 s poskusi naslednjo možnost
+  candT=setTimeout(()=>{ if(tok===playTok&&wantPlay) nextCand(); },12000);
+}
+function nextCand(){
+  clearTimeout(candT);
+  if(++candI<cand.length){ tryCand(); return; }
+  if(everPlayed&&rcTries<RC_MAX){ scheduleReconnect('Napaka toka'); return; }
+  failed();
+}
+function curName(){ return testUrl?'preizkus naslova':((stations[curIdx]||{}).name||'?'); }
+function setLive(on){
+  document.getElementById('dot').classList.toggle('live',on);
+  if(!on) document.getElementById('hinfo').textContent='Web · v1.1';
+}
+function hideWarn(){ document.getElementById('warn').style.display='none'; }
+function failed(){
+  const u=fixKnown(testUrl||(stations[curIdx]||{}).url||''), i=curIdx, test=!!testUrl;
+  playTok++; clearTimeout(candT); silence(audC); silence(audP);
+  wantPlay=false; playing=false; setPlayBtn(false); setLive(false); updTitle();
+  setStatus('Postaja ne igra: '+curName());
+  const t=document.getElementById('tstat'); if(test&&t){ t.textContent='✗ Ne deluje'; t.style.color='var(--red)'; }
+  let why;
+  if(location.protocol==='https:'&&/^http:\/\//i.test(u)) why='Postaja oddaja samo prek nezaščitene povezave (http), ki je brskalnik na varni strani ne dovoli.';
+  else if(/\/$|\.html?$|\/(live|onair|poslusaj)[^?]*\/|\/onair\//i.test(u.replace(/^https?:\/\/[^/]+$/,''))) why='Naslov je videti kot spletna stran postaje, ne zvočni tok.';
+  else why='Naslov postaje ne deluje ali pa postaja trenutno ne oddaja.';
+  const w=document.getElementById('warn'); w.textContent='⚠️ '+why; w.appendChild(document.createElement('br'));
+  if(!test&&stations[i]){ const b=document.createElement('button'); b.textContent='🔍 Poišči delujoč naslov'; b.onclick=()=>openFix(i); w.appendChild(b); }
+  if(/^https?:\/\//i.test(u)){ const a=document.createElement('a'); a.href=u; a.target='_blank'; a.rel='noopener'; a.textContent='↗ Odpri v novem zavihku'; w.appendChild(a); }
+  w.style.display='block';
 }
 
 function onStop(){
-  wantPlay=false; setPlayBtn(false); updTitle(); rcTries=0; if(rcTimer){clearTimeout(rcTimer);rcTimer=null;}
-  aud.pause();
-  aud.removeAttribute('src');
-  aud.load();
-  playing=false;
-  document.getElementById('warn').style.display='none';
+  if(typeof stopICY==='function') stopICY();
+  wantPlay=false; playTok++; clearTimeout(candT); setPlayBtn(false); updTitle(); rcTries=0;
+  if(rcTimer){clearTimeout(rcTimer);rcTimer=null;}
+  silence(audC); silence(audP);
+  playing=false; hideWarn();
   setVol(sett.vol);
-  setStatus('Ustavljeno');
-  document.getElementById('dot').classList.remove('live');
-  document.getElementById('bstop').classList.remove('on');
+  setStatus('Ustavljeno'); setLive(false);
   document.getElementById('nowp').textContent='—';
   document.getElementById('nowp').className='nowplay';
-  document.getElementById('hinfo').textContent='Web · v1.0';
 }
 
-aud.addEventListener('playing',()=>{
-  rcTries=0;
-  const s=stations[curIdx];
-  const n=s?s.name:'?';
-  setStatus('● V ŽIVO — '+n);
-  document.getElementById('dot').classList.add('live');
-  document.getElementById('bstop').classList.add('on');
-  document.getElementById('bstop').textContent='■ Ustavi';
-  document.getElementById('hinfo').textContent='V ŽIVO · '+n;
-  document.getElementById('warn').style.display='none';
-  setVol(sett.vol);
+onAud('playing',()=>{
+  clearTimeout(candT); rcTries=0; playing=true; everPlayed=true;
+  const c=cand[candI]; if(c) okTry[fixKnown(testUrl||(stations[curIdx]||{}).url)]=c;
+  setStatus('● V ŽIVO — '+curName()); setLive(true);
+  document.getElementById('hinfo').textContent='V ŽIVO · '+curName();
+  hideWarn();
+  if(!boostActive) setVol(sett.vol);
+  const t=document.getElementById('tstat'); if(t&&testUrl){ t.textContent='✓ Deluje'; t.style.color='var(--live)'; }
 });
-aud.addEventListener('waiting',()=>setStatus('Polnim…'));
-aud.addEventListener('error',e=>{
+onAud('waiting',()=>setStatus('Polnim…'));
+onAud('error',()=>{
   // ob ročni ustavitvi / menjavi postaje src ni nastavljen: to ni napaka
-  if(!aud.getAttribute('src')) return;
-  if(typeof stopICY==='function') stopICY();   // brez toka ni dviga glasnosti
-  document.getElementById('dot').classList.remove('live');
-  if(wantPlay && rcTries<RC_MAX){ scheduleReconnect('Napaka toka'); return; }
-  setStatus('Napaka pri predvajanju');
-  document.getElementById('warn').style.display='block';
-  playing=false; wantPlay=false; setPlayBtn(false);
+  if(!aud.getAttribute('src')||!wantPlay) return;
+  stopICY(); setLive(false);
+  nextCand();
 });
-aud.addEventListener('ended',()=>{ if(wantPlay) scheduleReconnect('Tok se je končal'); });
+onAud('ended',()=>{ if(wantPlay) scheduleReconnect('Tok se je končal'); });
 
 // ─── Samodejno ponovno povezovanje (tok pade po daljšem času: strežnik/omrežje) ───
 const RC_MAX=12, RC_DELAYS=[1,2,4,8,15,30];
@@ -763,19 +862,20 @@ function scheduleReconnect(reason){
   if(rcTimer) return;
   rcTries++;
   const d=RC_DELAYS[Math.min(rcTries-1,RC_DELAYS.length-1)];
+  playing=false; setLive(false);
   setStatus(reason+' — ponovno povezujem ('+rcTries+'/'+RC_MAX+')…');
-  rcTimer=setTimeout(()=>{ rcTimer=null; if(wantPlay) doPlay(); }, d*1000);
+  rcTimer=setTimeout(()=>{ rcTimer=null; if(wantPlay) doPlay(true); }, d*1000);
 }
 // tihe zataknitve: tok se ne javi kot napaka, a zvok ne napreduje več
 let _lastT=-1, _stuck=0;
 setInterval(()=>{
-  if(!wantPlay || aud.paused || rcTimer){ _stuck=0; _lastT=-1; return; }
+  if(!wantPlay || !playing || aud.paused || rcTimer){ _stuck=0; _lastT=-1; return; }
   if(aud.currentTime===_lastT){ if(++_stuck>=2){ _stuck=0; scheduleReconnect('Tok se je zataknil'); } }
   else { _stuck=0; _lastT=aud.currentTime; }
 },10000);
 // ko se vrne omrežje, takoj poskusi znova
-window.addEventListener('online',()=>{ if(wantPlay && (aud.paused||aud.error)){ rcTries=0; if(rcTimer){clearTimeout(rcTimer);rcTimer=null;} doPlay(); } });
-aud.addEventListener('stalled',()=>setStatus('Prekinitev streama…'));
+window.addEventListener('online',()=>{ if(wantPlay && (aud.paused||aud.error)){ rcTries=0; if(rcTimer){clearTimeout(rcTimer);rcTimer=null;} doPlay(true); } });
+onAud('stalled',()=>setStatus('Prekinitev streama…'));
 
 function setStatus(m){ document.getElementById('statbar').textContent=m; }
 
@@ -837,7 +937,7 @@ function fmt(s){ return `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')
 
 // ─── Editor ───────────────────────────────────────────
 function openEd(){ renderEdList(); document.getElementById('edov').classList.add('open'); }
-function closeEd(){ document.getElementById('edov').classList.remove('open'); renderAll(); saveStations(); }
+function closeEd(){ if(testUrl){ testUrl=''; if(wantPlay) onStop(); } if(curIdx>=stations.length) curIdx=stations.length-1;  document.getElementById('edov').classList.remove('open'); renderAll(); saveStations(); }
 
 function renderEdList(){
   document.getElementById('edlist').innerHTML=stations.map((s,i)=>`
@@ -884,14 +984,10 @@ function testSt(){
   const u=document.getElementById('fu').value.trim();
   if(!u){alert('Vpiši URL!');return;}
   if(selEdIdx>=0){ curIdx=selEdIdx; }
+  initAudio(); if(gainCtx&&gainCtx.state==='suspended') gainCtx.resume();
   testUrl=u; doPlay();
   const t=document.getElementById('tstat'); t.textContent='⏳ Preizkušam…'; t.style.color='var(--muted)';
 }
-['playing','error'].forEach(ev=>aud.addEventListener(ev,()=>{
-  const t=document.getElementById('tstat'); if(!t||!testUrl) return;
-  if(ev==='playing'){t.textContent='✓ Deluje';t.style.color='var(--live)';}
-  else if(aud.getAttribute('src')){t.textContent='✗ Ne deluje (napaka toka)';t.style.color='var(--red)';}
-}));
 function newSt(){
   edIdx=-1; selEdIdx=-1;
   document.getElementById('mvbox').style.display='none';
@@ -903,7 +999,7 @@ function saveSt(){
   const n=document.getElementById('fn').value.trim();
   const u=document.getElementById('fu').value.trim();
   if(!n||!u){alert('Ime in URL sta obvezna!');return;}
-  const st={name:n,url:u,kw:document.getElementById('fk').value.trim(),
+  const st={name:n,url:fixKnown(u),kw:document.getElementById('fk').value.trim(),
             icon:document.getElementById('fi').value.trim()};
   testUrl=''; if(edIdx>=0) stations[edIdx]=st; else stations.push(st);
   saveStations(); edIdx=-1; renderEdList();
@@ -913,42 +1009,22 @@ function cancelEd(){ document.getElementById('eform').style.display='none'; edId
 function delSt(){
   if(selEdIdx<0) return;
   if(!confirm(`Izbriši "${stations[selEdIdx].name}"?`)) return;
-  stations.splice(selEdIdx,1); selEdIdx=-1; saveStations();
+  const cur=stations[curIdx]; stations.splice(selEdIdx,1); selEdIdx=-1; saveStations();
+  const ni=stations.indexOf(cur); if(ni>=0) curIdx=ni;
   document.getElementById('eform').style.display='none'; renderEdList();
 }
 function mvUp(){
   if(selEdIdx<=0) return;
+  const cur=stations[curIdx];
   [stations[selEdIdx-1],stations[selEdIdx]]=[stations[selEdIdx],stations[selEdIdx-1]];
-  selEdIdx--; saveStations(); renderEdList();
+  selEdIdx--; edIdx=selEdIdx; curIdx=stations.indexOf(cur); saveStations(); renderEdList();
 }
 function mvDn(){
   if(selEdIdx<0||selEdIdx>=stations.length-1) return;
+  const cur=stations[curIdx];
   [stations[selEdIdx+1],stations[selEdIdx]]=[stations[selEdIdx],stations[selEdIdx+1]];
-  selEdIdx++; saveStations(); renderEdList();
+  selEdIdx++; edIdx=selEdIdx; curIdx=stations.indexOf(cur); saveStations(); renderEdList();
 }
-function exportSt(){
-  const b=new Blob([JSON.stringify(stations,null,2)],{type:'application/json'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(b); a.download='radioklic_stations.json'; a.click();
-}
-function importSt(){ document.getElementById('ifile').click(); }
-function onImport(e){
-  const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader();
-  r.onload=ev=>{
-    try{
-      const d=JSON.parse(ev.target.result);
-      if(Array.isArray(d)){
-        if(confirm(`${d.length} postaj.\nOK=Dodaj, Prekliči=Zamenjaj`))
-          stations.push(...d);
-        else stations=d;
-        saveStations(); renderEdList();
-      }
-    }catch(err){alert('Napaka: '+err.message);}
-  };
-  r.readAsText(f); e.target.value='';
-}
-
 // ─── Radio Browser ────────────────────────────────────
 function fillSlots(sel){
   const n=Math.max(16,stations.length+1), el=document.getElementById('rbslot');
@@ -958,10 +1034,19 @@ function fillSlots(sel){
 function openSr(slot){
   document.getElementById('srov').classList.add('open'); rbSel.clear();
   fillSlots(typeof slot==='number'?slot:null);
+  document.getElementById('rbstat').textContent=''; document.getElementById('rblist').innerHTML=''; rbRes=[];
   document.getElementById('rbmode').value=typeof slot==='number'?(stations[slot]?'insert':'replace'):'end';
+}
+// Iskanje novega naslova za postajo, ki ne igra
+function openFix(i){
+  openSr(i); document.getElementById('rbmode').value='fixurl';
+  document.getElementById('rbq').value=stations[i].name.replace(/\(.*?\)/g,'').trim();
+  document.getElementById('rbc').value=''; document.getElementById('rbg').value='';
+  rbSearch();
 }
 function closeSr(){ document.getElementById('srov').classList.remove('open'); }
 
+function rbHttps(x){ return /^https:/i.test(fixKnown(x.url_resolved||x.url))?1:0; }
 async function rbSearch(){
   const q=document.getElementById('rbq').value.trim();
   const c=document.getElementById('rbc').value;
@@ -986,18 +1071,19 @@ async function rbSearch(){
       }catch(err){ last=err.message; r=null; }
     }
     if(!r) throw new Error('strežniki niso dosegljivi ('+last+')');
-    rbRes=await r.json();
+    rbRes=(await r.json()).filter(x=>/^https?:/i.test(x.url_resolved||x.url||''));
+    rbRes.sort((a,b)=>rbHttps(b)-rbHttps(a));   // postaje https najprej, ker na tej strani zanesljivo igrajo
     if(!rbRes.length){stat.textContent='Ni rezultatov.';return;}
-    stat.textContent=`Najdenih: ${rbRes.length}`;
+    stat.textContent=`Najdenih: ${rbRes.length}. Oznaka ⚠ http: postaja tukaj morda ne bo igrala.`;
     ul.innerHTML=rbRes.map((s,i)=>`
       <li class="rbitem" id="rb${i}" onclick="rbToggle(${i})">
         <div class="rbico">
-          ${s.favicon?`<img src="${escH(s.favicon)}" onerror="this.style.display='none'">`:''}
+          ${icoOk(s.favicon)?`<img src="${escH(s.favicon)}" onerror="this.style.display='none'">`:''}
           ${ini(s.name)}
         </div>
         <div style="flex:1;min-width:0">
           <div class="rbname">${escH(s.name)}</div>
-          <div class="rbmeta">${s.countrycode||''} · ${(s.tags||'').split(',')[0]||''} · ${s.bitrate||0}k · ♥${s.votes||0}</div>
+          <div class="rbmeta">${rbHttps(s)?'':'⚠ http · '}${escH(s.countrycode||'')} · ${escH((s.tags||'').split(',')[0]||'')} · ${+s.bitrate||0}k · ♥${+s.votes||0}</div>
         </div>
       </li>`).join('');
   }catch(e){ stat.textContent='Napaka: '+e.message; }
@@ -1011,11 +1097,16 @@ function addRB(){
   if(!rbSel.size){alert('Izberi vsaj eno postajo!');return;}
   let n=0;
   const mode=document.getElementById('rbmode').value;
+  if(mode==='fixurl'){
+    const i=parseInt(document.getElementById('rbslot').value), x=rbRes[[...rbSel][0]];
+    if(!stations[i]||!x){ alert('Izberi mesto obstoječe postaje.'); return; }
+    stations[i].url=fixKnown(x.url_resolved||x.url); saveStations(); closeSr(); selStation(i); onPlay(); return;
+  }
   let pos=parseInt(document.getElementById('rbslot').value)||0;
   const curName=(stations[curIdx]||{}).name;
   for(const i of [...rbSel].sort((a,b)=>a-b)){
     const s=rbRes[i]; if(!s) continue;
-    const url=s.url_resolved||s.url||''; if(!url) continue;
+    const url=fixKnown(s.url_resolved||s.url||''); if(!url) continue;
     const st={name:s.name,url,icon:s.favicon||'',kw:''};
     if(mode==='end'||pos>=stations.length&&mode!=='replace'){ stations.push(st); }
     else if(mode==='insert'){ stations.splice(pos,0,st); pos++; }
@@ -1042,7 +1133,7 @@ let boostActive = false;
 async function readICYMeta(url) {
   if (sett.proxy) {
     try {
-      const r = await fetch(sett.proxy.replace(/\/$/, '') + '/?url=' + encodeURIComponent(url));
+      const r = await fetch(sett.proxy.replace(/\/$/, '') + '/?url=' + encodeURIComponent(fixKnown(url)));
       if (!r.ok) return null;
       const j = await r.json();
       return j.title || null;
@@ -1053,7 +1144,7 @@ async function readICYMeta(url) {
     const ctrl = new AbortController();
     const tid = setTimeout(() => ctrl.abort(), 8000);
 
-    if (location.protocol==='https:') url = httpsUrl(url);
+    url = fixKnown(url); if (location.protocol==='https:') url = url.replace(/^http:/i,'https:');
     const res = await fetch(url, {
       headers: { 'Icy-MetaData': '1', 'User-Agent': 'WinampMPEG/5.0' },
       signal: ctrl.signal
@@ -1102,16 +1193,15 @@ async function readICYMeta(url) {
 }
 
 // ─── Nadgradi onPlay ──────────────────────────────────
-const _origPlay = window.doPlay || function(){};
 
 // Posodobi event listener za playing
-document.getElementById('aud').addEventListener('playing', () => {
+onAud('playing', () => {
   // Zaženi ICY polling
   stopICY();
   const s = stations[curIdx];
-  if (!s) return;
+  if (!s || testUrl) return;
   pollICY(s.url, s.kw || sett.keywords || '');
-}, true); // capture = true da se izvede pred originalnim
+});
 
 function pollICY(url, kw) {
   // Takoj preberi
@@ -1132,7 +1222,8 @@ function stopICY() {
 
 let stTitle='', stSince=Date.now();
 async function fetchAndUpdate(url, kw) {
-  const title = await readICYMeta(url);
+  const tok = playTok, title = await readICYMeta(url);
+  if (tok !== playTok) return;   // medtem je izbrana druga postaja
   // če tok ne igra (ustavljen / napaka), naslova in dviga ne obdelujemo
   if (aud.paused || !aud.getAttribute('src')) return;
 
@@ -1197,7 +1288,7 @@ let volTimer = null;
 function smoothVol(target, sec) {
   if (volTimer) clearInterval(volTimer);
   const steps = 20;
-  const start = gainNode ? gainNode.gain.value : (document.getElementById('aud').volume);
+  const start = (gainNode && aud === audC) ? gainNode.gain.value : aud.volume;
   const delta = (target - start) / steps;
   let i = 0;
   volTimer = setInterval(() => {
@@ -1217,15 +1308,6 @@ function showBoostBadge(on, title) {
     el.style.color = '';
   }
 }
-
-// ─── Posodobi onStop ──────────────────────────────────
-const _origStop = window.onStop;
-const _patchedStop = function() {
-  stopICY();
-  if (typeof _origStop === 'function') _origStop();
-};
-// Patch gumb
-document.getElementById('bstop').onclick = _patchedStop;
 
 // ─── Globalne nastavitve ─────────────────────────────
 // Dodaj polje za globalne ključne besede v settings
@@ -1251,22 +1333,21 @@ const WMO={0:['☀️','Jasno'],1:['🌤️','Pretežno jasno'],2:['⛅','Delno 
  80:['🌦️','Plohe'],81:['🌧️','Plohe'],82:['⛈️','Močne plohe'],85:['🌨️','Snežne plohe'],86:['🌨️','Snežne plohe'],
  95:['⛈️','Nevihta'],96:['⛈️','Nevihta s točo'],99:['⛈️','Nevihta s točo']};
 const DNI=['ned','pon','tor','sre','čet','pet','sob'];
-let wxTimer=null, radTimer=null;
+let winT=[null,null];
 function wmo(c){ return WMO[c]||['❔','—']; }
 function layoutFit(){
   const L=document.getElementById('layout'); if(!L) return;
   const sc=sett.scale||1;
-  L.style.zoom=sc;
-  const wideOK=(window.innerWidth/sc)>=1300 && (sett.showWx!==false || sett.showRad!==false);
+  L.style.zoom=sc; L.style.setProperty('--colw',(sett.colW||340)+'px');
+  const wideOK=(window.innerWidth/sc)>=960+(sett.colW||340) && sett.win.some(w=>w.type!=='off');
   L.classList.toggle('wide',!!wideOK);
 }
 function wxOpen(){
   const c=sett.wxCity||{lat:46.0511,lon:14.5051};
   window.open(`https://www.windy.com/${c.lat}/${c.lon}?${c.lat},${c.lon},8`,'_blank','noopener');
 }
-document.addEventListener('click',e=>{ if(e.target.closest('#wx .wcard')) wxOpen(); });
-async function wxLoad(){
-  const box=document.getElementById('wx'); if(!box||sett.showWx===false) return;
+document.addEventListener('click',e=>{ if(e.target.closest('.wcard.wx')) wxOpen(); });
+async function wxLoad(box){
   const c=sett.wxCity||{name:'Ljubljana',lat:46.0511,lon:14.5051};
   try{
     const u=`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}`+
@@ -1283,33 +1364,65 @@ async function wxLoad(){
         `<span class="pr">${d.precipitation_sum[i]>0.1?'💧 '+d.precipitation_sum[i].toFixed(1)+' mm':''}</span>`+
         `<span class="mm">${Math.round(d.temperature_2m_max[i])}° <span>${Math.round(d.temperature_2m_min[i])}°</span></span></div>`;
     }
-    box.innerHTML=`<div class="wcard"><h4><span>Vreme · ${escH(c.name)}</span></h4>`+
+    box.innerHTML=`<div class="wcard wx" title="Odpri Windy"><h4><span>Vreme · ${escH(c.name)}</span></h4>`+
       `<div class="wnow"><div class="big">${w[0]}</div><div><div class="t">${Math.round(cu.temperature_2m)}°C</div>`+
       `<div class="d">${w[1]} · občutek ${Math.round(cu.apparent_temperature)}°</div>`+
-      `<div class="d">💨 ${Math.round(cu.wind_speed_10m)} km/h · 💧 ${cu.relative_humidity_2m} %</div></div></div>${days}</div>`;
+      `<div class="d">💨 ${Math.round(cu.wind_speed_10m)} km/h · 💧 ${cu.relative_humidity_2m} %</div></div></div>${days}<div class="whint">Podatki: Open-Meteo.com</div></div>`;
   }catch(e){
-    box.innerHTML=`<div class="wcard"><h4><span>Vreme · ${escH(c.name)}</span></h4><div class="wmsg">Vreme ni dosegljivo (${escH(e.message)}). Poskusim znova čez nekaj minut.</div></div>`;
+    box.innerHTML=`<div class="wcard wx" title="Odpri Windy"><h4><span>Vreme · ${escH(c.name)}</span></h4><div class="wmsg">Vreme trenutno ni dosegljivo${/429/.test(e.message)?' (preveč zahtev)':''}. Poskusim znova čez nekaj minut.</div></div>`;
   }
 }
-function radLoad(){
-  const box=document.getElementById('rad'); if(!box||sett.showRad===false) return;
-  const url=sett.radUrl||'';
-  if(!url){ box.innerHTML=''; return; }
-  const full=url+(url.includes('?')?'&':'?')+'t='+Date.now();
-  box.innerHTML=`<div class="wcard"><h4><span>Radar padavin</span><span id="radt" style="text-transform:none;font-weight:400"></span></h4>`+
-    `<a href="${escH(url)}" target="_blank" rel="noopener"><img class="radimg" id="radimg" alt="Radar padavin"></a></div>`;
-  const im=document.getElementById('radimg');
-  im.onload=()=>{ const t=document.getElementById('radt'); if(t) t.textContent='osveženo '+new Date().toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'}); };
-  im.onerror=()=>{ box.innerHTML='<div class="wcard"><h4><span>Radar padavin</span></h4><div class="wmsg">Radarske slike ni mogoče naložiti. Preveri naslov v nastavitvah.</div></div>'; };
-  im.src=full;
+function normUrl(u){
+  u=String(u||'').trim(); if(!u) return '';
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(u)) u='https://'+u;
+  let p; try{ p=new URL(u); }catch(e){ return ''; }
+  if(!/^https?:$/.test(p.protocol)) return '';
+  // običajna povezava YouTube → različica za vdelavo
+  const id=/(^|\.)youtube\.com$/.test(p.hostname)?p.searchParams.get('v'):p.hostname==='youtu.be'?p.pathname.slice(1):'';
+  return id?'https://www.youtube.com/embed/'+encodeURIComponent(id):p.href;
+}
+function winName(u){ if(/meteo\.arso\.gov\.si.*radar/i.test(u)) return 'Radar padavin'; try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return 'Okno'; } }
+function winHead(u,n){
+  return `<h4><span class="wt">${escH(winName(u))}</span><span class="wa"><span id="wt${n}"></span>`+
+    `<button onclick="winLoad(${n})" title="Osveži" aria-label="Osveži">⟳</button><a href="${escH(u)}" target="_blank" rel="noopener" title="Odpri v novem zavihku" aria-label="Odpri v novem zavihku">↗</a></span></h4>`;
+}
+function winLoad(n){
+  const w=sett.win[n], box=document.getElementById('win'+n);
+  if(w.type==='weather'){ wxLoad(box); return; }
+  const url=normUrl(w.url);
+  if(!url){ box.innerHTML='<div class="wcard"><div class="wmsg">Okno še nima naslova. Vpiši ga v ⚙ Nastavitve.</div></div>'; return; }
+  if(w.type==='image'){
+    box.innerHTML=`<div class="wcard">${winHead(url,n)}<a href="${escH(url)}" target="_blank" rel="noopener"><img class="radimg" alt="${escH(winName(url))}"></a></div>`;
+    const im=box.querySelector('img');
+    im.onload=()=>{ const t=document.getElementById('wt'+n); if(t) t.textContent=new Date().toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'}); };
+    im.onerror=()=>{ box.innerHTML=`<div class="wcard">${winHead(url,n)}<div class="wmsg">Slike ni mogoče naložiti. Če je to naslov spletne strani, v nastavitvah izberi »Spletna stran«.</div></div>`; };
+    im.src=url+(url.includes('?')?'&':'?')+'t='+Date.now();
+    return;
+  }
+  if(location.protocol==='https:'&&/^http:/i.test(url)){
+    box.innerHTML=`<div class="wcard">${winHead(url,n)}<div class="wmsg">Strani brez https brskalnik tukaj ne prikaže. Odpri jo s povezavo ↗.</div></div>`; return;
+  }
+  box.innerHTML=`<div class="wcard">${winHead(url,n)}<iframe class="wframe" style="height:${+w.h||420}px" title="${escH(winName(url))}" loading="lazy" allow="fullscreen; autoplay" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" src="${escH(url)}"></iframe></div>`;
 }
 function widgetsInit(){
-  clearInterval(wxTimer); clearInterval(radTimer);
-  document.getElementById('wx').style.display=sett.showWx===false?'none':'';
-  document.getElementById('rad').style.display=sett.showRad===false?'none':'';
-  if(sett.showWx===false) document.getElementById('wx').innerHTML=''; else { wxLoad(); wxTimer=setInterval(wxLoad,30*60000); }
-  if(sett.showRad===false) document.getElementById('rad').innerHTML=''; else { radLoad(); radTimer=setInterval(radLoad,Math.max(1,sett.radMin||10)*60000); }
+  sett.win.forEach((w,n)=>{
+    clearInterval(winT[n]); const box=document.getElementById('win'+n);
+    box.style.display=w.type==='off'?'none':'';
+    if(w.type==='off'){ box.innerHTML=''; return; }
+    winLoad(n);
+    const m=w.type==='weather'?30:+w.min||0; if(m>0) winT[n]=setInterval(()=>winLoad(n),m*60000);
+  });
   layoutFit();
+}
+// obrazec v nastavitvah: pokaži samo polja, ki jih izbrana vrsta potrebuje
+function winForm(n){
+  const t=document.getElementById('w'+n+'_type').value, sh=(id,on)=>document.getElementById('w'+n+'_'+id).style.display=on?'':'none';
+  sh('urlbox',t==='image'||t==='web'); sh('minbox',t==='image'||t==='web'); sh('hbox',t==='web'); sh('hint',t==='web');
+  document.getElementById('w'+n+'_urll').textContent=t==='web'?'Naslov spletne strani':'Naslov slike';
+  const u=document.getElementById('w'+n+'_url');
+  if(t==='image'&&!u.value) u.value=RADAR;
+  if(t==='web'&&u.value===RADAR) u.value='';
+  const m=document.getElementById('w'+n+'_min'); if(t==='web'&&m.dataset.t!=='web') m.value=0; if(t==='image'&&!+m.value) m.value=10; m.dataset.t=t;
 }
 window.addEventListener('resize',layoutFit);
 document.addEventListener('keydown',e=>{
@@ -1347,10 +1460,12 @@ function openSett(){
   document.getElementById('set_kw').value = sett.keywords || '';
   document.getElementById('set_proxy').value = sett.proxy || '';
   try{document.getElementById('set_theme').value=localStorage.getItem('rk_theme')||'auto';}catch(e){}
-  document.getElementById('set_showwx').checked=sett.showWx!==false;
-  document.getElementById('set_showrad').checked=sett.showRad!==false;
-  document.getElementById('set_radurl').value=sett.radUrl||'';
-  document.getElementById('set_radmin').value=sett.radMin||10;
+  sett.win.forEach((w,n)=>{
+    document.getElementById('w'+n+'_type').value=w.type; document.getElementById('w'+n+'_url').value=w.url||'';
+    document.getElementById('w'+n+'_h').value=w.h||420;
+    const m=document.getElementById('w'+n+'_min'); m.value=w.min??10; m.dataset.t=w.type; winForm(n);
+  });
+  document.getElementById('set_colw').value=String(sett.colW||340);
   document.getElementById('set_scale').value=String(sett.scale||1);
   document.getElementById('set_stale').value=sett.staleMin??90;
   document.getElementById('set_city').value='';
@@ -1361,10 +1476,13 @@ function openSett(){
 function saveSett(){
   sett.keywords = document.getElementById('set_kw').value.trim();
   sett.proxy = document.getElementById('set_proxy').value.trim();
-  sett.showWx=document.getElementById('set_showwx').checked;
-  sett.showRad=document.getElementById('set_showrad').checked;
-  sett.radUrl=document.getElementById('set_radurl').value.trim();
-  sett.radMin=Math.max(1,Math.min(120,parseInt(document.getElementById('set_radmin').value)||10));
+  const nw=[0,1].map(n=>{
+    const g=id=>document.getElementById('w'+n+'_'+id).value, num=(v,d,a,b)=>{ v=parseInt(v); return isNaN(v)?d:Math.max(a,Math.min(b,v)); };
+    return {type:g('type'),url:g('url').trim(),h:num(g('h'),420,120,1600),min:num(g('min'),10,0,720)};
+  });
+  for(const [n,w] of nw.entries()) if((w.type==='web'||w.type==='image')&&!normUrl(w.url)){
+    alert('Okno '+(n+1)+': vpiši veljaven naslov, npr. https://www.windy.com'); return; }
+  sett.win=nw; sett.colW=parseInt(document.getElementById('set_colw').value)||340;
   sett.scale=parseFloat(document.getElementById('set_scale').value)||1;
   { const v=parseInt(document.getElementById('set_stale').value); sett.staleMin=isNaN(v)?90:Math.max(0,v); }
   if(_pendCity) sett.wxCity={name:_pendCity.name,lat:_pendCity.latitude,lon:_pendCity.longitude};
@@ -1378,7 +1496,7 @@ function parseStationsText(t){
   t=t.trim();
   if(t.startsWith('[')||t.startsWith('{')){
     let arr=JSON.parse(t); if(!Array.isArray(arr)) arr=[arr];
-    return arr.filter(x=>x&&x.url).map(x=>({name:x.name||x.ime||x.url,url:x.url,icon:x.icon||x.ikona||'',kw:x.kw||''}));
+    return arr.filter(x=>x&&x.url).map(x=>({name:x.name||x.ime||x.url,url:x.url,icon:icoOk(x.icon||x.ikona)?(x.icon||x.ikona):'',kw:x.kw||''}));
   }
   // TXT: "Ime = URL = data:image/png;base64,..." (ikona neobvezna), vrstice z # so komentarji
   const out=[];
@@ -1386,25 +1504,37 @@ function parseStationsText(t){
     const l=line.trim(); if(!l||l.startsWith('#')) continue;
     let parts=l.split(' = ');
     if(parts.length<2){ const i=l.indexOf('='); if(i<0) continue; parts=[l.slice(0,i),l.slice(i+1)]; }
-    const name=parts[0].trim(), url=parts[1].trim(), icon=(parts[2]||'').trim();
+    const name=parts[0].trim(), url=parts[1].trim(), icon=icoOk((parts[2]||'').trim())?parts[2].trim():'';
     if(name&&/^https?:\/\//i.test(url)) out.push({name,url,icon,kw:''});
   }
   return out;
 }
+let impArr=null;
 function importSt(inp){
-  const f = inp.files[0]; if(!f) return;
-  f.text().then(t => {
-    const arr = parseStationsText(t);
+  const f=inp.files[0]; if(!f) return;
+  f.text().then(t=>{
+    const arr=parseStationsText(t);
     if(!arr.length) throw new Error('V datoteki ni postaj');
-    const replace = confirm(arr.length+' postaj najdenih.\n\nOK = ZAMENJAJ obstoječe\nPrekliči = DODAJ k obstoječim');
-    if(replace){ stations = arr; }
-    else {
-      const have = new Set(stations.map(x=>x.url));
-      arr.forEach(x=>{ if(!have.has(x.url)){ stations.push(x); have.add(x.url); } });
-    }
-    saveStations(); location.reload();
-  }).catch(e => alert('Uvoz ni uspel: '+e.message));
+    impArr=arr;
+    document.getElementById('impt').textContent='Postaj v datoteki: '+arr.length+'. Zdaj jih imaš: '+stations.length+'.';
+    document.getElementById('impd').showModal();
+  }).catch(e=>alert('Uvoz ni uspel: '+e.message));
   inp.value='';
+}
+function impDo(mode){
+  document.getElementById('impd').close(); const arr=impArr; impArr=null;
+  if(!mode||!arr) return;
+  const nf=fixStations(arr), cur=stations[curIdx]; let n=0;
+  if(mode==='replace'){ stations=arr; n=arr.length; }
+  else{
+    const have=new Set(stations.map(x=>x.url));
+    arr.forEach(x=>{ if(!have.has(x.url)){ stations.push(x); have.add(x.url); n++; } });
+  }
+  if(mode==='replace'&&wantPlay) onStop();
+  saveStations(); selEdIdx=edIdx=-1; document.getElementById('eform').style.display='none';
+  const ni=stations.indexOf(cur); curIdx=ni>=0?ni:0;
+  renderAll(); renderEdList(); selStation(curIdx);
+  setStatus('Uvoženih postaj: '+n+(nf?', popravljenih naslovov: '+nf:''));
 }
 function exportSt(){
   const blob = new Blob([JSON.stringify(stations,null,2)], {type:'application/json'});
