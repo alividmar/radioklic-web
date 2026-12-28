@@ -6,6 +6,7 @@ Spletni radio v brskalniku, brez namestitve: **https://alividmar.github.io/radio
 - urejanje, uvoz in izvoz postaj
 - dve nastavljivi okni: vreme, radar ali druga slika, poljubna spletna stran
 - časovnik izklopa, samodejno ponovno povezovanje, svetla in temna tema
+- slovenščina in angleščina
 - naslov skladbe in dvig glasnosti ob govoru (za večino postaj potrebuješ svoj proxy)
 
 Postaje in nastavitve se shranijo samo v tvojem brskalniku. Za varnostno kopijo postaj uporabi **⚙ → Izvozi postaje**.
@@ -49,3 +50,17 @@ Cloudflare lahko imena gumbov sčasoma spremeni.
 ## Viri podatkov
 
 Vreme: [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Radar: ARSO. Postaje: [Radio Browser](https://www.radio-browser.info).
+
+---
+
+# RadioKlic Web (English)
+
+**Internet radio that turns itself up when people start talking.** It runs in the browser: https://alividmar.github.io/radioklic-web/
+
+- find stations from all over the world (Radio Browser), edit, import and export them
+- louder for speech: when the title contains one of your words, the volume rises
+- two panels for weather, radar or any web page
+- sleep timer, automatic reconnecting, light and dark theme
+- English and Slovenian: **⚙ → Jezik / Language**
+
+Stations and settings stay in your browser. Song titles and the speech boost need your own free Cloudflare proxy for most stations; the steps are in **⚙ → What is this and how do I make one?**
