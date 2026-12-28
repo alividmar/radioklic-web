@@ -245,6 +245,8 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
 .whint{font-size:.72rem;color:#aaa;margin-top:6px;}
 .warn button,.warn a{display:inline-block;margin:6px 8px 0 0;padding:5px 10px;border-radius:6px;border:1px solid currentColor;
   background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;}
+.phelp{font-size:.78rem;margin:0 0 12px;color:#ccc;}.phelp summary{cursor:pointer;color:#8ec5ff;}
+.phelp ol{padding-left:20px;margin:6px 0;}.phelp li{margin-bottom:4px;}.phelp p{margin:6px 0;}.phelp a{color:#8ec5ff;}
 .dlg{margin:auto;border:1px solid var(--border);border-radius:14px;background:var(--card);color:var(--text);padding:16px;max-width:420px;width:92%;}
 .dlg h3{margin-bottom:6px;}.dlg p{font-size:.88rem;margin-bottom:12px;}
 .dbtn{display:flex;gap:6px;flex-wrap:wrap;}
@@ -351,8 +353,24 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
   <h3 style="margin:0 0 10px">Nastavitve</h3>
   <label style="font-size:.8rem">Ključne besede za govor (ločene s ;)</label>
   <textarea id="set_kw" rows="3" style="width:100%;margin:4px 0 10px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:6px"></textarea>
-  <label style="font-size:.8rem">Proxy za naslove skladb (neobvezno, naslov Cloudflare Workerja)</label>
-  <input id="set_proxy" placeholder="https://moj-radio.xxx.workers.dev" style="width:100%;margin:4px 0 10px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:8px">
+  <label style="font-size:.8rem">Moj proxy (neobvezno)</label>
+  <div style="display:flex;gap:6px;margin:4px 0">
+    <input id="set_proxy" placeholder="https://moj-radio.uporabnik.workers.dev" style="flex:1;min-width:0;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:7px">
+    <button class="bsm" onclick="proxyTest()">Preizkusi</button>
+  </div>
+  <div id="set_proxyst" class="whint" style="margin:0 0 4px" role="status"></div>
+  <details class="phelp"><summary>Kaj je to in kako si ga naredim?</summary>
+    <p>Radio igra tudi brez proxyja. S svojim brezplačnim proxyjem dobiš še naslove skladb, dvig glasnosti ob govoru in več postaj, ki oddajajo samo prek http.</p>
+    <ol>
+      <li>Odpri <a href="https://dash.cloudflare.com" target="_blank" rel="noopener">dash.cloudflare.com</a> in ustvari brezplačen račun.</li>
+      <li>Izberi <b>Workers &amp; Pages</b>, nato <b>Create</b> in <b>Create Worker</b> (predloga »Hello World«).</li>
+      <li>Vpiši ime, npr. <b>moj-radio</b>, in klikni <b>Deploy</b>.</li>
+      <li>Klikni <b>Edit code</b> in izbriši vso kodo.</li>
+      <li>Odpri <a href="https://github.com/alividmar/radioklic-web/blob/main/worker.js" target="_blank" rel="noopener">worker.js</a>, kopiraj vsebino, jo prilepi in klikni <b>Deploy</b>.</li>
+      <li>Kopiraj naslov, ki se konča z <b>.workers.dev</b>, ga prilepi v zgornje polje, klikni <b>Preizkusi</b> in spodaj <b>Shrani</b>.</li>
+    </ol>
+    <p>Naslov se shrani samo v tem brskalniku. Ne objavljaj ga, ker se poraba šteje v tvoj račun.</p>
+  </details>
   <fieldset class="wset">
     <legend>Okno 1</legend>
     <select id="w0_type" onchange="winForm(0)" aria-label="Vsebina okna 1">
@@ -398,7 +416,6 @@ input[type=range]{width:100%;accent-color:var(--red);cursor:pointer;height:4px;}
   <select id="set_theme" style="width:100%;margin:4px 0 10px;background:#0f1218;color:#eee;border:1px solid #444;border-radius:8px;padding:8px">
     <option value="auto">Sledi sistemu</option><option value="light">Svetla</option><option value="dark">Temna</option>
   </select>
-  <div style="font-size:.72rem;color:#999;margin-bottom:10px">Brez proxyja deluje branje naslova samo pri postajah, ki dovolijo CORS. Navodila: README.</div>
   <div style="display:flex;gap:8px;justify-content:space-between">
     <span><button class="bsm" onclick="exportSt()">Izvozi postaje</button> <button class="bsm" onclick="document.getElementById('impf').click()">Uvozi</button><input type="file" id="impf" accept=".json,.txt,text/plain" style="display:none" onchange="importSt(this)"></span>
     <button class="bsm bts" onclick="saveSett()">Shrani</button>
@@ -1456,7 +1473,25 @@ function cityPick(){
   document.getElementById('set_citycur').textContent='Izbrano: '+sel.options[sel.selectedIndex].text+' (shrani za uporabo)';
 }
 
+// Naslov proxyja brez dodatkov: https://ime.uporabnik.workers.dev
+function normProxy(v){
+  v=String(v||'').trim(); if(!v) return '';
+  if(!/^https?:\/\//i.test(v)) v='https://'+v;
+  try{ const u=new URL(v); return (u.origin+u.pathname).replace(/\/+$/,''); }catch(e){ return ''; }
+}
+async function proxyTest(){
+  const el=document.getElementById('set_proxyst'), p=normProxy(document.getElementById('set_proxy').value);
+  if(!p){ el.textContent='Najprej vpiši naslov svojega proxyja.'; return; }
+  el.textContent='Preizkušam…';
+  try{
+    const ctl=new AbortController(), to=setTimeout(()=>ctl.abort(),12000);
+    const r=await fetch(p+'/?url='+encodeURIComponent('https://mp3.rtvslo.si/val202'),{signal:ctl.signal}); clearTimeout(to);
+    const j=await r.json(); if(!r.ok||typeof j.title!=='string') throw 0;
+    el.textContent=j.title?'✓ Proxy deluje. Val 202: '+j.title:'✓ Proxy se odziva, Val 202 pa trenutno ne pošilja naslova.';
+  }catch(e){ el.textContent='✗ Proxy se ne odziva. Preveri naslov in seznam DOVOLJENE na začetku worker.js.'; }
+}
 function openSett(){
+  document.getElementById('set_proxyst').textContent='';
   document.getElementById('set_kw').value = sett.keywords || '';
   document.getElementById('set_proxy').value = sett.proxy || '';
   try{document.getElementById('set_theme').value=localStorage.getItem('rk_theme')||'auto';}catch(e){}
@@ -1475,7 +1510,7 @@ function openSett(){
 }
 function saveSett(){
   sett.keywords = document.getElementById('set_kw').value.trim();
-  sett.proxy = document.getElementById('set_proxy').value.trim();
+  sett.proxy = normProxy(document.getElementById('set_proxy').value);
   const nw=[0,1].map(n=>{
     const g=id=>document.getElementById('w'+n+'_'+id).value, num=(v,d,a,b)=>{ v=parseInt(v); return isNaN(v)?d:Math.max(a,Math.min(b,v)); };
     return {type:g('type'),url:g('url').trim(),h:num(g('h'),420,120,1600),min:num(g('min'),10,0,720)};

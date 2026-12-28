@@ -1,25 +1,51 @@
 # RadioKlic Web
 
-Spletni internetni radio, ki dela kar v brskalniku (brez namestitve, brez .exe).
+Spletni radio v brskalniku, brez namestitve: **https://alividmar.github.io/radioklic-web/**
 
-Funkcije: shranjevanje postaj (v brskalniku + izvoz/uvoz .json), samodejni dvig glasnosti ob govoru
-(po ključnih besedah v naslovu skladbe), iskanje postaj (Radio Browser), timer.
+- 16 slovenskih postaj že ob prvem odprtju, iskalnik postaj z vsega sveta (Radio Browser)
+- urejanje, uvoz in izvoz postaj
+- dve nastavljivi okni: vreme, radar ali druga slika, poljubna spletna stran
+- časovnik izklopa, samodejno ponovno povezovanje, svetla in temna tema
+- naslov skladbe in dvig glasnosti ob govoru (za večino postaj potrebuješ svoj proxy)
 
-## Objava na GitHub Pages (brezplačno, 2 minuti)
-1. Naloži `index.html` v nov repo (npr. `radioklic-web`).
-2. Repo → **Settings → Pages** → Source: **Deploy from a branch** → Branch: `main` / `(root)` → Save.
-3. Čez minuto je stran na `https://alividmar.github.io/radioklic-web/`. Odpri jo v brskalniku, po želji dodaj med zaznamke.
+Postaje in nastavitve se shranijo samo v tvojem brskalniku. Za varnostno kopijo postaj uporabi **⚙ → Izvozi postaje**.
 
-## Naslov skladbe in dvig glasnosti (pomembno)
-Brskalnik lahko prebere naslov skladbe samo pri postajah, ki dovolijo CORS. Pri ostalih (npr. nekatere RTV) naslova ni,
-zato dvig ob govoru ne deluje. Rešitev je majhen brezplačen proxy:
+## Svoj proxy (neobvezno)
 
-1. Odpri https://dash.cloudflare.com → **Workers & Pages → Create → Create Worker** → ime npr. `moj-radio` → **Deploy**.
-2. **Edit code** → izbriši vse in prilepi vsebino datoteke `worker.js` → **Deploy**.
-3. Kopiraj naslov Workerja (`https://moj-radio.xxx.workers.dev`).
-4. V spletnem radiu: **⚙ Nastavitve → Proxy** → prilepi naslov → **Shrani**.
+Radio igra tudi brez proxyja. Z njim dobiš še:
 
-## Opombe
-- Postaje in nastavitve so shranjene v brskalniku (localStorage). Za varnostno kopijo uporabi **⚙ → Izvozi postaje**.
-- `http://` tokovi se na `https://` strani blokirajo (mešana vsebina). Uporabi `https://` tokove.
-- Zvok med predvajanjem v ozadju zavihka v računalniškem brskalniku normalno dela.
+- naslove skladb pri postajah, ki jih brskalniku ne pustijo prebrati,
+- dvig glasnosti ob govoru, ki deluje po ključnih besedah v naslovu,
+- več postaj, ki oddajajo samo prek `http://`.
+
+Vsak uporabnik si naredi svojega. Zadošča brezplačen račun Cloudflare.
+
+1. Odpri https://dash.cloudflare.com in ustvari račun ali se prijavi.
+2. Izberi **Workers & Pages → Create → Create Worker** (predloga »Hello World«).
+3. Vpiši ime, npr. `moj-radio`, in klikni **Deploy**.
+4. Klikni **Edit code** in izbriši vso kodo.
+5. Odpri [worker.js](worker.js), kopiraj celotno vsebino, jo prilepi in klikni **Deploy**.
+6. Kopiraj naslov Workerja, npr. `https://moj-radio.uporabnik.workers.dev`.
+7. V RadioKlicu odpri **⚙ → Moj proxy**, prilepi naslov, klikni **Preizkusi** in nato **Shrani**.
+
+Cloudflare lahko imena gumbov sčasoma spremeni.
+
+**Naslova proxyja ne objavljaj.** Poraba se šteje v tvoj račun.
+
+Če imaš svojo kopijo RadioKlica na drugem naslovu, ga dodaj v seznam `DOVOLJENE` na začetku `worker.js`, npr. `'https://moje-ime.github.io'`.
+
+## Postaja ne igra?
+
+- Klikni **🔍 Poišči delujoč naslov**. Ime in ikona postaje ostaneta.
+- Vpisan mora biti naslov zvočnega toka, ne spletne strani postaje.
+- Postaj `http://` brskalnik na strani `https://` ne predvaja. Pri mnogih pomaga svoj proxy.
+- Postaj z golim IP-naslovom, npr. Radio 94 (`http://77.38.12.198:8000/...`), tudi proxy Cloudflare ne doseže. Uporabi **↗ Odpri v novem zavihku**.
+
+## Lastna kopija na GitHub Pages
+
+1. Naloži `index.html` v svoj repozitorij.
+2. **Settings → Pages → Deploy from a branch → main / (root) → Save**.
+
+## Viri podatkov
+
+Vreme: [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Radar: ARSO. Postaje: [Radio Browser](https://www.radio-browser.info).
